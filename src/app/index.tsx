@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -20,7 +20,6 @@ export default function ChatsScreen() {
   const status = useConnection(s => s.status);
   const router = useRouter();
   const [creating, setCreating] = useState(false);
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isNarrow = width < 360;
 
@@ -28,9 +27,17 @@ export default function ChatsScreen() {
     queryKey: ['sessions', baseUrl, token],
     queryFn: async () => {
       try {
-        const res = await listSessions(baseUrl!, token, { limit: 20 });
-        await putSessions(res.sessions);
-        return res;
+        // Hermes caps page size at 100; page until we've fetched everything.
+        const PAGE = 100;
+        const all: import('@/core/hermes/types').SessionListItem[] = [];
+        for (let offset = 0; ; offset += PAGE) {
+          const res = await listSessions(baseUrl!, token, { limit: PAGE, offset });
+          all.push(...res.sessions);
+          if (res.sessions.length < PAGE) break;
+          if (all.length >= 2000) break; // safety bound
+        }
+        await putSessions(all);
+        return { sessions: all };
       } catch (e) {
         const cached = await getAllSessions();
         if (cached.length > 0) return { sessions: cached };
@@ -44,7 +51,7 @@ export default function ChatsScreen() {
   return (
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1" edges={['top']}>
-        <View className="flex-1 gap-md px-md py-lg" style={{ maxWidth: 640, width: '100%', alignSelf: 'center', paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
+        <View className="flex-1 gap-md px-md pt-md" style={{ maxWidth: 640, width: '100%', alignSelf: 'center' }}>
           <View className="flex-row items-center justify-between">
             <ThemedText type="title">Chats</ThemedText>
             <Badge tone={status === 'connected' ? 'success' : 'warning'}>
@@ -76,7 +83,7 @@ export default function ChatsScreen() {
               </Button>
             </View>
           ) : (
-            <View className="gap-sm">
+            <View className="gap-sm flex-1">
               <View className="flex-row flex-wrap items-center justify-between gap-sm">
                 <ThemedText type="smallBold">{data?.sessions.length ?? 0} sessions</ThemedText>
                 <View className="flex-row flex-wrap gap-sm">
@@ -107,8 +114,9 @@ export default function ChatsScreen() {
               <FlatList
                 data={data?.sessions ?? []}
                 keyExtractor={item => item.id}
-                contentContainerClassName="gap-sm pb-6"
-                contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 72 }}
+                style={{ flex: 1 }}
+                contentContainerClassName="gap-sm pr-2"
+                contentContainerStyle={{ paddingBottom: 12 }}
                 renderItem={({ item }) => (
                   <Link href={{ pathname: '/chat/[id]', params: { id: item.id } }} asChild>
                     <Pressable className="min-h-[44px] rounded-xl border border-border bg-surface p-md active:bg-surfaceMuted">

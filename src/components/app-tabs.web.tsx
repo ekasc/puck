@@ -11,6 +11,8 @@ import { Pressable, useColorScheme, View, StyleSheet, useWindowDimensions } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 
+import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+
 function useIsMobile() {
   const { width } = useWindowDimensions();
   const [isMobile, setIsMobile] = useState(false);
@@ -20,11 +22,21 @@ function useIsMobile() {
   return isMobile;
 }
 
+// Mobile bottom-nav geometry. The nav is `position: absolute`, so its height is
+// derived from explicit, fixed pieces and the content offset is computed from
+// the same height. This keeps content clearance exact (nothing hidden behind
+// the nav) and avoids both an oversized empty gap and a top-weighted bar.
+function mobileNavMetrics(insets: { bottom: number }) {
+  const top = Spacing.two;
+  const bottom = Math.max(insets.bottom, Spacing.two);
+  const button = 48;
+  const height = top + button + bottom;
+  return { top, bottom, button, height, contentBottom: height + Spacing.two };
+}
+
 import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
-
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 
 type TabConfig = {
   name: string;
@@ -43,10 +55,13 @@ const TABS: TabConfig[] = [
 export default function AppTabs() {
   const isMobile = useIsMobile();
   const insets = useSafeAreaInsets();
+  const nav = mobileNavMetrics(insets);
 
   return (
     <Tabs>
-      <TabSlot style={{ height: '100%', paddingBottom: isMobile ? 72 + insets.bottom : 0 }} />
+      <TabSlot
+        style={{ height: '100%', paddingBottom: isMobile ? nav.contentBottom : 0 }}
+      />
       <TabList asChild>
         <CustomTabList>
           {TABS.map(tab => (
@@ -99,10 +114,22 @@ export function CustomTabList(props: TabListProps) {
   const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
   const isMobile = useIsMobile();
   const insets = useSafeAreaInsets();
+  const nav = mobileNavMetrics(insets);
 
   if (isMobile) {
     return (
-      <View {...props} style={[styles.mobileTabBar, { paddingBottom: Math.max(insets.bottom, Spacing.one), backgroundColor: colors.background, borderTopColor: colors.border }]}>
+      <View
+        {...props}
+        style={[
+          styles.mobileTabBar,
+          {
+            height: nav.height,
+            paddingTop: nav.top,
+            paddingBottom: nav.bottom,
+            backgroundColor: colors.background,
+            borderTopColor: colors.border,
+          },
+        ]}>
         {props.children}
       </View>
     );
@@ -167,18 +194,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingTop: Spacing.two,
+    paddingTop: 0,
+    paddingBottom: 0,
     paddingHorizontal: Spacing.one,
     borderTopWidth: StyleSheet.hairlineWidth,
     zIndex: 10,
   },
   mobileTabButton: {
     flex: 1,
-    minHeight: 44,
+    height: 48,
     minWidth: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.one,
     gap: 2,
   },
   innerContainer: {

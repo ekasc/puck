@@ -13,6 +13,15 @@ export class HermesGateway {
   private state: ConnectionState = 'idle';
   private url: HermesUrl | null = null;
   private token: SessionToken | undefined;
+  private lastActivity = 0;
+  private watchdog: ReturnType<typeof setInterval> | null = null;
+  // A half-open socket can stall without ever firing `onclose`. If no frame
+  // arrives for STALE_MS we assume the link is dead and drop it, which lets
+  // the connection manager reconnect. This is intentionally long: a chat can
+  // sit idle for minutes between messages, and closing on short inactivity
+  // just causes a reconnect loop. It only needs to catch a truly dead link.
+  private static readonly STALE_MS = 600_000;
+  private static readonly WATCHDOG_MS = 30_000;
 
   get connectionState(): ConnectionState {
     return this.state;
@@ -83,6 +92,8 @@ export class HermesGateway {
         clearTimeout(timer);
         if (this.socket !== ws) return;
         this.setState('open');
+        this.lastActivity = Date.now();
+        this.startWatchdog();
         resolve();
       };
       ws.onerror = () => {
@@ -95,6 +106,7 @@ export class HermesGateway {
 
   close() {
     const ws = this.socket;
+    this.stopWatchdog();
     if (!ws) return;
     try {
       ws.close();
@@ -102,6 +114,25 @@ export class HermesGateway {
       this.socket = null;
       this.setState('closed');
       this.rejectAll(new Error('closed'));
+    }
+  }
+
+  // A half-open socket can stall without ever firing `onclose`. If no frame
+  // arrives for STALE_MS we assume the link is dead and drop it, which lets
+  // the connection manager reconnect. Matches how a persistent gateway keeps
+  // its link honest.
+  private startWatchdog() {
+    this.stopWatchdog();
+    this.watchdog = setInterval(() => {
+      if (this.state !== 'open') return;
+      if (Date.now() - this.lastActivity > HermesGateway.STALE_MS) this.close();
+    }, HermesGateway.WATCHDOG_MS);
+  }
+
+  private stopWatchdog() {
+    if (this.watchdog) {
+      clearInterval(this.watchdog);
+      this.watchdog = null;
     }
   }
 
@@ -133,6 +164,7 @@ export class HermesGateway {
   }
 
   private handleMessage(raw: string) {
+    this.lastActivity = Date.now();
     let frame: { id?: string | number | null; method?: string; params?: GatewayEvent; result?: unknown; error?: { message?: string; code?: number; data?: unknown } };
     try {
       frame = JSON.parse(raw);

@@ -247,7 +247,6 @@ export default function ChatDetail() {
   const sessionId = asSessionId(String(id ?? ''));
   const baseUrl = useConnection(s => s.baseUrl);
   const token = useConnection(s => s.token);
-  const status = useConnection(s => s.status);
   const qc = useQueryClient();
   const router = useRouter();
 
@@ -264,14 +263,12 @@ export default function ChatDetail() {
   const [secretBusy, setSecretBusy] = useState(false);
   const [sudoBusy, setSudoBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  const [reconnecting, setReconnecting] = useState(false);
+  const reconnecting = useConnection(s => s.reconnecting);
   const p = usePuckColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isNarrow = width < 380;
   const pinnedRef = useRef<string | null>(null);
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reconnectAttempt = useRef(0);
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['messages', sessionId, baseUrl],
@@ -293,37 +290,8 @@ export default function ChatDetail() {
   const messages: SessionMessage[] = (data?.messages as SessionMessage[]) ?? [];
   const openToolData = tools.find(t => t.id === openTool) ?? null;
 
-  // Bounded exponential backoff for gateway connection.
-  const scheduleReconnect = () => {
-    if (reconnectTimer.current) return;
-    if (!baseUrl) return;
-    const delay = Math.min(30_000, 500 * 2 ** Math.min(reconnectAttempt.current, 6));
-    reconnectAttempt.current++;
-    setReconnecting(true);
-    reconnectTimer.current = setTimeout(async () => {
-      try {
-        await gateway.connect(baseUrl, token);
-        reconnectAttempt.current = 0;
-        setReconnecting(false);
-      } catch {
-        scheduleReconnect();
-      } finally {
-        reconnectTimer.current = null;
-      }
-    }, delay);
-  };
-
-  useEffect(() => {
-    if (status !== 'connected' || !baseUrl) return;
-    if (gateway.connectionState === 'open') return;
-    scheduleReconnect();
-    return () => {
-      if (reconnectTimer.current) {
-        clearTimeout(reconnectTimer.current);
-        reconnectTimer.current = null;
-      }
-    };
-  }, [baseUrl, status]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Reconnect/backoff is handled globally by the connection store, so the
+  // socket self-heals on any route (see src/core/hermes/connection.ts).
 
   useEffect(() => {
     const off = gateway.onAny(ev => {
@@ -394,16 +362,8 @@ export default function ChatDetail() {
         if (msg) setSendError(msg);
       }
     });
-    const offState = gateway.onState(s => {
-      if (s === 'closed' || s === 'error') scheduleReconnect();
-      else if (s === 'open') {
-        reconnectAttempt.current = 0;
-        setReconnecting(false);
-      }
-    });
     return () => {
       off();
-      offState();
     };
   }, [sessionId, qc]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -524,10 +484,7 @@ export default function ChatDetail() {
     <ThemedView className="flex-1">
       <SafeAreaView className="flex-1" edges={['top']}>
         <View className="flex-1 px-md" style={{ maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-          {reconnecting ? <ReconnectBanner onRetry={() => {
-            reconnectAttempt.current = 0;
-            scheduleReconnect();
-          }} /> : null}
+          {reconnecting ? <ReconnectBanner onRetry={() => { void useConnection.getState().connectGateway().catch(() => {}); }} /> : null}
 
           {sendError ? (
             <View className="rounded-md border border-danger/30 bg-surface p-sm">

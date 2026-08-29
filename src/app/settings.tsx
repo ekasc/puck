@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { View, ScrollView } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { usePuckColors } from '@/styles/tokens';
 import { useConnection } from '@/core/hermes/connection';
-import { gateway } from '@/core/hermes/gateway';
 import { Button } from '@/ui/Button';
 import { Input } from '@/ui/Input';
 import { Separator } from '@/ui/Separator';
@@ -22,11 +21,10 @@ export default function SettingsScreen() {
   const setToken = useConnection(s => s.setToken);
   const check = useConnection(s => s.check);
   const connectGateway = useConnection(s => s.connectGateway);
-  const insets = useSafeAreaInsets();
 
   const [localUrl, setLocalUrl] = useState(baseUrl ?? 'https://100.x.y.z:8000');
   const [localToken, setLocalToken] = useState(token ?? '');
-  const [gwState, setGwState] = useState(gateway.connectionState);
+  const wsState = useConnection(s => s.wsState);
   const p = usePuckColors();
 
   const save = async () => {
@@ -41,7 +39,7 @@ export default function SettingsScreen() {
         <ScrollView
           className="flex-1"
           contentContainerClassName="gap-md px-md py-lg"
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 72, maxWidth: 640, width: '100%', alignSelf: 'center' }}
+          contentContainerStyle={{ paddingBottom: 12, maxWidth: 640, width: '100%', alignSelf: 'center' }}
           keyboardShouldPersistTaps="handled">
           <ThemedText type="title">Settings</ThemedText>
           <Separator />
@@ -62,9 +60,8 @@ export default function SettingsScreen() {
                 onPress={async () => {
                   try {
                     await connectGateway();
-                    setGwState(gateway.connectionState);
-                  } catch (e) {
-                    setGwState('error');
+                  } catch {
+                    // Connection state is reflected live via the wsState selector.
                   }
                 }}>
                 Connect WS
@@ -74,7 +71,7 @@ export default function SettingsScreen() {
               {status === 'checking' ? <Spinner /> : null}
               <ThemedText type="small">HTTP: {status}</ThemedText>
               {version ? <ThemedText type="small">· v{version}</ThemedText> : null}
-              <ThemedText type="small">· WS: {gwState}</ThemedText>
+              <ThemedText type="small">· WS: {wsState}</ThemedText>
             </View>
             {error ? <ThemedText type="small" style={{ color: p.danger }}>{error}</ThemedText> : null}
             <ThemedText type="small" themeColor="textSecondary">
