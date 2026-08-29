@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "puck",
+    "name": "Puck",
     "slug": "puck",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -21,7 +21,15 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "backgroundColor": "#f4f0e8",
+      "themeColor": "#f4f0e8",
+      "display": "standalone",
+      "scope": "/",
+      "startUrl": "/",
+      "shortName": "Puck",
+      "description": "A private, voice-first client for Hermes Agent.",
+      "orientation": "portrait"
     },
     "plugins": [
       "expo-router",

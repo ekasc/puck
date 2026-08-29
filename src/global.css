@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
@@ -6,4 +10,41 @@
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
+
+  /* Puck light palette — also used as inline fallback for native */
+  --puck-background: #f4f0e8;
+  --puck-surface: #fffaf1;
+  --puck-surfaceRaised: #fffdf8;
+  --puck-surfaceMuted: #ebe4d8;
+  --puck-foreground: #191a16;
+  --puck-foregroundMuted: #706b61;
+  --puck-border: #ded5c7;
+  --puck-borderStrong: #b9ad9b;
+  --puck-accent: #c96f3f;
+  --puck-accentMuted: #f0d6c6;
+  --puck-danger: #b9473f;
+  --puck-warning: #a76d15;
+  --puck-success: #3f7f58;
+  --puck-info: #4b6f9f;
+  --puck-overlay: rgba(17, 18, 15, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --puck-background: #11120f;
+    --puck-surface: #171813;
+    --puck-surfaceRaised: #1d1e19;
+    --puck-surfaceMuted: #23241f;
+    --puck-foreground: #f3efe6;
+    --puck-foregroundMuted: #a7a095;
+    --puck-border: #303127;
+    --puck-borderStrong: #555242;
+    --puck-accent: #d98a55;
+    --puck-accentMuted: #3a261d;
+    --puck-danger: #df6d65;
+    --puck-warning: #d8a23a;
+    --puck-success: #6fb587;
+    --puck-info: #86a7d8;
+    --puck-overlay: rgba(0, 0, 0, 0.46);
+  }
 }
