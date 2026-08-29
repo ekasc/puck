@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light dark;
   --font-display:
     Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
     Segoe UI Symbol, Noto Color Emoji;
@@ -48,3 +49,21 @@
     --puck-overlay: rgba(0, 0, 0, 0.46);
   }
 }
+
+  /* The app root chain (GestureHandlerRootView -> Tabs -> TabSlot -> screen)
+     is all flex:1 / height:100%. That only resolves to the viewport if the
+     document itself is full height, and the bottom tab bar is
+     position:absolute bottom:0 — so without this the bar floats above the
+     physical bottom and the browser's white body shows around/below it.
+     Paint the document dark too so safe-area and tab-bar gaps are dark. */
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html,
+  body,
+  #root {
+    background-color: var(--puck-background);
+  }

@@ -5,8 +5,8 @@ type Tone = 'neutral' | 'accent' | 'success' | 'warning';
 const toneClasses: Record<Tone, string> = {
   neutral: 'bg-surfaceMuted text-foregroundMuted',
   accent: 'bg-accentMuted text-accent',
-  success: 'bg-surfaceMuted text-success',
-  warning: 'bg-surfaceMuted text-warning',
+  success: 'bg-success text-background',
+  warning: 'bg-warning text-background',
 };
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: string }) {
